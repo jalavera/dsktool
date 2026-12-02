@@ -1,0 +1,115 @@
+name: Build Dsktool
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    name: macOS ${{ matrix.arch }}
+    runs-on: macos-14
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x86_64, arm64]
+    steps:
+      - name: Install dependencies
+        run: brew install wxwidgets autoconf automake libtool pkg-config
+      - name: Download and extract sources
+        run: |
+          set -euxo pipefail
+          curl -fL --retry 3 https://www.seasip.info/Unix/LibDsk/libdsk-1.4.2.tar.gz -o libdsk.tar.gz
+          curl -fL --retry 3 https://www.seasip.info/Unix/LibDsk/dsktool-1.0.5.tar.gz -o dsktool.tar.gz
+          mkdir libdsk-src dsktool-src
+          tar -xzf libdsk.tar.gz -C libdsk-src --strip-components=1
+          tar -xzf dsktool.tar.gz -C dsktool-src --strip-components=1
+          find dsktool-src -maxdepth 2 -type f -print
+      - name: Build LibDsk
+        run: |
+          set -euxo pipefail
+          cd libdsk-src
+          ./configure --prefix="$RUNNER_TEMP/deps" --disable-shared
+          make -j"$(sysctl -n hw.ncpu)"
+          make install
+      - name: Build Dsktool
+        env:
+          CPPFLAGS: -I${{ runner.temp }}/deps/include
+          LDFLAGS: -L${{ runner.temp }}/deps/lib
+        run: |
+          set -euxo pipefail
+          cd dsktool-src
+          if [ -x ./configure ]; then ./configure; fi
+          make -j"$(sysctl -n hw.ncpu)"
+          find . -maxdepth 3 -type f -name dsktool -print
+      - name: Package
+        run: |
+          set -euxo pipefail
+          mkdir package
+          find dsktool-src -type f -name dsktool -exec cp {} package/ \;
+          test -n "$(find package -type f -print -quit)"
+          ditto -c -k --keepParent package "Dsktool-1.0.5-macOS-${{ matrix.arch }}.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Dsktool-1.0.5-macOS-${{ matrix.arch }}
+          path: Dsktool-1.0.5-macOS-${{ matrix.arch }}.zip
+
+  windows:
+    name: Windows x64
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          install: >-
+            mingw-w64-x86_64-toolchain
+            mingw-w64-x86_64-wxwidgets3.2-msw
+            make
+            autoconf
+            automake
+            libtool
+            pkgconf
+            curl
+            tar
+      - name: Download and extract sources
+        run: |
+          set -euxo pipefail
+          curl -fL --retry 3 https://www.seasip.info/Unix/LibDsk/libdsk-1.4.2.tar.gz -o libdsk.tar.gz
+          curl -fL --retry 3 https://www.seasip.info/Unix/LibDsk/dsktool-1.0.5.tar.gz -o dsktool.tar.gz
+          mkdir libdsk-src dsktool-src
+          tar -xzf libdsk.tar.gz -C libdsk-src --strip-components=1
+          tar -xzf dsktool.tar.gz -C dsktool-src --strip-components=1
+          find dsktool-src -maxdepth 2 -type f -print
+      - name: Build LibDsk
+        run: |
+          set -euxo pipefail
+          cd libdsk-src
+          ./configure --prefix="$GITHUB_WORKSPACE/deps" --disable-shared
+          make -j"$(nproc)"
+          make install
+      - name: Build Dsktool
+        env:
+          CPPFLAGS: -I$GITHUB_WORKSPACE/deps/include
+          LDFLAGS: -L$GITHUB_WORKSPACE/deps/lib
+        run: |
+          set -euxo pipefail
+          cd dsktool-src
+          if [ -x ./configure ]; then ./configure; fi
+          make -j"$(nproc)"
+          find . -maxdepth 3 -type f \( -iname dsktool.exe -o -iname dsktool \) -print
+      - name: Package
+        run: |
+          set -euxo pipefail
+          mkdir package
+          find dsktool-src -type f -iname dsktool.exe -exec cp {} package/ \;
+          test -n "$(find package -type f -print -quit)"
+          7z a Dsktool-1.0.5-Windows-x64.zip ./package/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Dsktool-1.0.5-Windows-x64
+          path: Dsktool-1.0.5-Windows-x64.zip
