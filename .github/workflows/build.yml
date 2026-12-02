@@ -48,8 +48,8 @@ jobs:
           export LDFLAGS="-L$PWD/libdsk-src/lib/.libs"
           cd dsktool-src
           # Dsktool 1.0.5's Makefile hardcodes -ldsk and omits the local LibDsk path.
-          sed -i.bak 's/-ldsk/-L..\\/libdsk-src\\/lib\\/.libs -ldsk -lz -lbz2/g' Makefile
-          grep -n -- '-L..\\/libdsk-src\\/lib\\/.libs -ldsk -lz -lbz2' Makefile
+          sed -i.bak 's|-ldsk|-L../libdsk-src/lib/.libs -ldsk -lz -lbz2|g' Makefile
+          grep -n -- '-L../libdsk-src/lib/.libs -ldsk -lz -lbz2' Makefile
           if [ -x ./configure ]; then ./configure; fi
           make -j"$(sysctl -n hw.ncpu)"
           find . -maxdepth 3 -type f -name dsktool -print
@@ -115,9 +115,9 @@ jobs:
           # Use the ANSI Win32 API explicitly: this source passes a narrow string.
           sed -i.bak 's/CreateFile(/CreateFileA(/g' DriveSelectPage.cpp
           # Add the locally built LibDsk archive to the hardcoded link command.
-          sed -i.bak 's/-ldsk/-L..\\/libdsk-src\\/lib\\/.libs -ldsk -lz -lbz2/g' Makefile
+          sed -i.bak 's|-ldsk|-L../libdsk-src/lib/.libs -ldsk -lz -lbz2|g' Makefile
           grep -n 'CreateFileA' DriveSelectPage.cpp
-          grep -n -- '-L..\\/libdsk-src\\/lib\\/.libs -ldsk -lz -lbz2' Makefile
+          grep -n -- '-L../libdsk-src/lib/.libs -ldsk -lz -lbz2' Makefile
           if [ -x ./configure ]; then ./configure; fi
           make -j"$(nproc)"
           find . -maxdepth 3 -type f \\( -iname dsktool.exe -o -iname dsktool \\) -print
