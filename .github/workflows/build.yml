@@ -48,8 +48,8 @@ jobs:
           export LDFLAGS="-L$PWD/libdsk-src/lib/.libs"
           cd dsktool-src
           # Dsktool 1.0.5's Makefile hardcodes -ldsk and omits the local LibDsk path.
-          sed -i.bak 's/-ldsk/-L..\/libdsk-src\/lib\/.libs -ldsk/g' Makefile
-          grep -n -- '-L..\/libdsk-src\/lib\/.libs -ldsk' Makefile
+          sed -i.bak 's/-ldsk/-L..\/libdsk-src\/lib\/.libs -ldsk -lz -lbz2/g' Makefile
+          grep -n -- '-L..\/libdsk-src\/lib\/.libs -ldsk -lz -lbz2' Makefile
           if [ -x ./configure ]; then ./configure; fi
           make -j"$(sysctl -n hw.ncpu)"
           find . -maxdepth 3 -type f -name dsktool -print
@@ -105,7 +105,7 @@ jobs:
       - name: Build Dsktool
         run: |
           set -euxo pipefail
-          export CPPFLAGS="-I$PWD/libdsk-src/include"
+          export CPPFLAGS="-DNOTWINDLL -I$PWD/libdsk-src/include"
           export LDFLAGS="-L$PWD/libdsk-src/lib/.libs"
           cd dsktool-src
           # Use the ANSI Win32 API explicitly: this source passes a narrow string.
