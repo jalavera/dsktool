@@ -41,6 +41,8 @@ jobs:
           ./configure --prefix="$RUNNER_TEMP/deps" --disable-shared
           # Build only the library; documentation needs LyX.
           make SUBDIRS=lib -j"$(sysctl -n hw.ncpu)"
+          # Build every command-line utility listed in tools/Makefile.am.
+          make -C tools -j"$(sysctl -n hw.ncpu)"
       - name: Build Dsktool
         run: |
           set -euxo pipefail
@@ -58,8 +60,18 @@ jobs:
           mkdir package
           find dsktool-src -type f -name dsktool -exec cp {} package/ ';'
           test -x package/dsktool
-          dylibbundler -od -b -x package/dsktool -d package/lib -p @executable_path/lib/
-          otool -L package/dsktool
+          cli_tools="apriboot dskconv dskdump dskform dskid dsklabel dskparse dskscan dsktrans dskutil lsgotek md3serial"
+          for tool in $cli_tools; do
+            src="libdsk-src/tools/.libs/$tool"
+            if [ ! -x "$src" ]; then src="libdsk-src/tools/$tool"; fi
+            test -x "$src" || { echo "Missing LibDsk CLI tool: $tool"; exit 1; }
+            cp "$src" "package/$tool"
+            chmod +x "package/$tool"
+          done
+          for exe in package/dsktool package/apriboot package/dskconv package/dskdump package/dskform package/dskid package/dsklabel package/dskparse package/dskscan package/dsktrans package/dskutil package/lsgotek package/md3serial; do
+            dylibbundler -od -b -x "$exe" -d package/lib -p @executable_path/lib/
+            otool -L "$exe"
+          done
           ditto -c -k --keepParent package "Dsktool-1.0.5-macOS-${{ matrix.arch }}.zip"
       - uses: actions/upload-artifact@v4
         with:
@@ -134,6 +146,8 @@ jobs:
           grep -n 'ntwdm_open' lib/drvntwdm.c lib/drvntwdm.h
           ./configure --disable-shared
           make SUBDIRS=lib -j"$(nproc)"
+          # Build every command-line utility listed in tools/Makefile.am.
+          make -C tools -j"$(nproc)"
       - name: Build Dsktool
         run: |
           set -euxo pipefail
@@ -152,7 +166,23 @@ jobs:
           set -euxo pipefail
           mkdir package
           find dsktool-src -type f -iname dsktool.exe -exec cp {} package/ ';'
-          test -n "$(find package -type f -print -quit)"
+          test -f package/dsktool.exe
+          cli_tools="apriboot dskconv dskdump dskform dskid dsklabel dskparse dskscan dsktrans dskutil lsgotek md3serial"
+          for tool in $cli_tools; do
+            src="libdsk-src/tools/.libs/$tool.exe"
+            if [ ! -f "$src" ]; then src="libdsk-src/tools/$tool.exe"; fi
+            test -f "$src" || { echo "Missing LibDsk CLI tool: $tool"; exit 1; }
+            cp "$src" "package/$tool.exe"
+          done
+          # Bundle the UCRT64 DLL dependencies needed by the GUI and CLI tools.
+          for exe in package/*.exe; do
+            ldd "$exe" | awk '/=> \/ucrt64\/bin\// {print $3}' | while read -r dll; do
+              test -f "$dll" && cp -u "$dll" package/
+            done
+          done
+          for tool in apriboot dskconv dskdump dskform dskid dsklabel dskparse dskscan dsktrans dskutil lsgotek md3serial; do
+            test -f "package/$tool.exe"
+          done
           zip -r Dsktool-1.0.5-Windows-x64.zip ./package/
       - uses: actions/upload-artifact@v4
         with:
