@@ -68,9 +68,17 @@ jobs:
             cp "$src" "package/$tool"
             chmod +x "package/$tool"
           done
-          for exe in package/dsktool package/apriboot package/dskconv package/dskdump package/dskform package/dskid package/dsklabel package/dskparse package/dskscan package/dsktrans package/dskutil package/lsgotek package/md3serial; do
-            dylibbundler -od -b -x "$exe" -d package/lib -p @executable_path/lib/
+          # Bundle GUI dependencies first; -od creates/clears the output directory.
+          dylibbundler -od -b -x package/dsktool -d package/lib -p @executable_path/lib/
+          otool -L package/dsktool
+          # Add CLI dependencies without -od, so GUI libraries are preserved.
+          for exe in package/apriboot package/dskconv package/dskdump package/dskform package/dskid package/dsklabel package/dskparse package/dskscan package/dsktrans package/dskutil package/lsgotek package/md3serial; do
+            dylibbundler -b -x "$exe" -d package/lib -p @executable_path/lib/
             otool -L "$exe"
+          done
+          # Verify every non-system dependency of the GUI is present in package/lib.
+          otool -L package/dsktool | awk '/@executable_path\/lib\// {n=split($1,a,"/"); print a[n]}' | while read -r dylib; do
+            test -f "package/lib/$dylib" || { echo "Missing bundled GUI library: $dylib"; exit 1; }
           done
           ditto -c -k --keepParent package "Dsktool-1.0.5-macOS-${{ matrix.arch }}.zip"
       - uses: actions/upload-artifact@v4
