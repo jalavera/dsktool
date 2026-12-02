@@ -20,7 +20,11 @@ jobs:
             runner: macos-15
     steps:
       - name: Install dependencies
-        run: brew install wxwidgets autoconf automake libtool pkg-config
+        run: |
+          brew install wxwidgets@3.2 autoconf automake libtool pkg-config
+          mkdir -p "$RUNNER_TEMP/wx32-bin"
+          ln -sf "$(brew --prefix wxwidgets@3.2)/bin/wx-config-3.2" "$RUNNER_TEMP/wx32-bin/wx-config"
+          echo "$RUNNER_TEMP/wx32-bin" >> "$GITHUB_PATH"
       - name: Download and extract sources
         run: |
           set -euxo pipefail
@@ -43,6 +47,9 @@ jobs:
           export CPPFLAGS="-I$PWD/libdsk-src/include"
           export LDFLAGS="-L$PWD/libdsk-src/lib/.libs"
           cd dsktool-src
+          # Dsktool 1.0.5's Makefile hardcodes -ldsk and omits the local LibDsk path.
+          sed -i.bak 's/-ldsk/-L..\/libdsk-src\/lib\/.libs -ldsk/g' Makefile
+          grep -n -- '-L..\/libdsk-src\/lib\/.libs -ldsk' Makefile
           if [ -x ./configure ]; then ./configure; fi
           make -j"$(sysctl -n hw.ncpu)"
           find . -maxdepth 3 -type f -name dsktool -print
@@ -101,6 +108,12 @@ jobs:
           export CPPFLAGS="-I$PWD/libdsk-src/include"
           export LDFLAGS="-L$PWD/libdsk-src/lib/.libs"
           cd dsktool-src
+          # Use the ANSI Win32 API explicitly: this source passes a narrow string.
+          sed -i.bak 's/CreateFile(/CreateFileA(/g' DriveSelectPage.cpp
+          # Add the locally built LibDsk archive to the hardcoded link command.
+          sed -i.bak 's/-ldsk/-L..\/libdsk-src\/lib\/.libs -ldsk/g' Makefile
+          grep -n 'CreateFileA' DriveSelectPage.cpp
+          grep -n -- '-L..\/libdsk-src\/lib\/.libs -ldsk' Makefile
           if [ -x ./configure ]; then ./configure; fi
           make -j"$(nproc)"
           find . -maxdepth 3 -type f \( -iname dsktool.exe -o -iname dsktool \) -print
