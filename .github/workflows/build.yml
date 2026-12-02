@@ -46,11 +46,12 @@ jobs:
       - name: Verify CFI and TeleDisk drivers
         run: |
           set -euxo pipefail
+          cd libdsk-src
           dskconv_bin=tools/.libs/dskconv
           if [ ! -x "$dskconv_bin" ]; then dskconv_bin=tools/dskconv; fi
-          "$dskconv_bin" -types | tee dskconv-types.txt
-          grep -Eq '^[[:space:]]*cfi[[:space:]]*:' dskconv-types.txt
-          grep -Eq '^[[:space:]]*tele[[:space:]]*:' dskconv-types.txt
+          "$dskconv_bin" -types | tee "$RUNNER_TEMP/dskconv-types.txt"
+          grep -Eq '^[[:space:]]*cfi[[:space:]]*:' "$RUNNER_TEMP/dskconv-types.txt"
+          grep -Eq '^[[:space:]]*tele[[:space:]]*:' "$RUNNER_TEMP/dskconv-types.txt"
       - name: Build Dsktool
         run: |
           set -euxo pipefail
@@ -167,11 +168,12 @@ jobs:
       - name: Verify CFI and TeleDisk drivers
         run: |
           set -euxo pipefail
+          cd libdsk-src
           dskconv_bin=tools/.libs/dskconv
           if [ ! -x "$dskconv_bin" ]; then dskconv_bin=tools/dskconv; fi
-          "$dskconv_bin" -types | tee dskconv-types.txt
-          grep -Eq '^[[:space:]]*cfi[[:space:]]*:' dskconv-types.txt
-          grep -Eq '^[[:space:]]*tele[[:space:]]*:' dskconv-types.txt
+          "$dskconv_bin" -types | tee "$RUNNER_TEMP/dskconv-types.txt"
+          grep -Eq '^[[:space:]]*cfi[[:space:]]*:' "$RUNNER_TEMP/dskconv-types.txt"
+          grep -Eq '^[[:space:]]*tele[[:space:]]*:' "$RUNNER_TEMP/dskconv-types.txt"
       - name: Build Dsktool
         run: |
           set -euxo pipefail
