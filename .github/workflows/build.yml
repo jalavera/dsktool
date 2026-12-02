@@ -43,6 +43,14 @@ jobs:
           make SUBDIRS=lib -j"$(sysctl -n hw.ncpu)"
           # Build every command-line utility listed in tools/Makefile.am.
           make -C tools -j"$(sysctl -n hw.ncpu)"
+      - name: Verify CFI and TeleDisk drivers
+        run: |
+          set -euxo pipefail
+          dskconv_bin=tools/.libs/dskconv
+          if [ ! -x "$dskconv_bin" ]; then dskconv_bin=tools/dskconv; fi
+          "$dskconv_bin" -types | tee dskconv-types.txt
+          grep -Eq '^[[:space:]]*cfi[[:space:]]*:' dskconv-types.txt
+          grep -Eq '^[[:space:]]*tele[[:space:]]*:' dskconv-types.txt
       - name: Build Dsktool
         run: |
           set -euxo pipefail
@@ -156,6 +164,14 @@ jobs:
           make SUBDIRS=lib -j"$(nproc)"
           # Build every command-line utility listed in tools/Makefile.am.
           make -C tools -j"$(nproc)"
+      - name: Verify CFI and TeleDisk drivers
+        run: |
+          set -euxo pipefail
+          dskconv_bin=tools/.libs/dskconv
+          if [ ! -x "$dskconv_bin" ]; then dskconv_bin=tools/dskconv; fi
+          "$dskconv_bin" -types | tee dskconv-types.txt
+          grep -Eq '^[[:space:]]*cfi[[:space:]]*:' dskconv-types.txt
+          grep -Eq '^[[:space:]]*tele[[:space:]]*:' dskconv-types.txt
       - name: Build Dsktool
         run: |
           set -euxo pipefail
