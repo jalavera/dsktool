@@ -28,7 +28,7 @@ jobs:
       - name: Download and extract sources
         run: |
           set -euxo pipefail
-          curl -fL --retry 3 https://www.seasip.info/Unix/LibDsk/libdsk-1.4.2.tar.gz -o libdsk.tar.gz
+          curl -fL --retry 3 https://www.seasip.info/Unix/LibDsk/libdsk-1.5.22.tar.gz -o libdsk.tar.gz
           curl -fL --retry 3 https://www.seasip.info/Unix/LibDsk/dsktool-1.0.5.tar.gz -o dsktool.tar.gz
           mkdir libdsk-src dsktool-src
           tar -xzf libdsk.tar.gz -C libdsk-src --strip-components=1
@@ -92,7 +92,7 @@ jobs:
       - name: Download and extract sources
         run: |
           set -euxo pipefail
-          curl -fL --retry 3 https://www.seasip.info/Unix/LibDsk/libdsk-1.4.2.tar.gz -o libdsk.tar.gz
+          curl -fL --retry 3 https://www.seasip.info/Unix/LibDsk/libdsk-1.5.22.tar.gz -o libdsk.tar.gz
           curl -fL --retry 3 https://www.seasip.info/Unix/LibDsk/dsktool-1.0.5.tar.gz -o dsktool.tar.gz
           mkdir libdsk-src dsktool-src
           tar -xzf libdsk.tar.gz -C libdsk-src --strip-components=1
