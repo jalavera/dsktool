@@ -35,14 +35,11 @@ jobs:
           set -euxo pipefail
           cd libdsk-src
           ./configure --prefix="$RUNNER_TEMP/deps" --disable-shared
-          # Build and install only the library; documentation needs LyX.
+          # Build only the library; documentation needs LyX.
           make SUBDIRS=lib -j"$(sysctl -n hw.ncpu)"
       - name: Build Dsktool
-        env:
         run: |
           set -euxo pipefail
-          export CPPFLAGS="-I$GITHUB_WORKSPACE/libdsk-src/include"
-          export LDFLAGS="-L$GITHUB_WORKSPACE/libdsk-src/lib/.libs"
           export CPPFLAGS="-I$PWD/libdsk-src/include"
           export LDFLAGS="-L$PWD/libdsk-src/lib/.libs"
           cd dsktool-src
@@ -96,12 +93,13 @@ jobs:
           set -euxo pipefail
           cd libdsk-src
           ./configure --disable-shared
-          # Build and install only the library; documentation needs LyX.
+          # Build only the library; documentation needs LyX.
           make SUBDIRS=lib -j"$(nproc)"
       - name: Build Dsktool
-        env:
         run: |
           set -euxo pipefail
+          export CPPFLAGS="-I$PWD/libdsk-src/include"
+          export LDFLAGS="-L$PWD/libdsk-src/lib/.libs"
           cd dsktool-src
           if [ -x ./configure ]; then ./configure; fi
           make -j"$(nproc)"
