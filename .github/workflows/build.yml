@@ -21,7 +21,7 @@ jobs:
     steps:
       - name: Install dependencies
         run: |
-          brew install wxwidgets@3.2 autoconf automake libtool pkg-config
+          brew install wxwidgets@3.2 dylibbundler autoconf automake libtool pkg-config
           mkdir -p "$RUNNER_TEMP/wx32-bin"
           ln -sf "$(brew --prefix wxwidgets@3.2)/bin/wx-config-3.2" "$RUNNER_TEMP/wx32-bin/wx-config"
           echo "$RUNNER_TEMP/wx32-bin" >> "$GITHUB_PATH"
@@ -58,7 +58,10 @@ jobs:
           set -euxo pipefail
           mkdir package
           find dsktool-src -type f -name dsktool -exec cp {} package/ \;
-          test -n "$(find package -type f -print -quit)"
+          test -x package/dsktool
+          # Bundle wxWidgets and all non-system dylib dependencies beside the executable.
+          dylibbundler -od -b -x package/dsktool -d package/lib -p @executable_path/lib/
+          otool -L package/dsktool
           ditto -c -k --keepParent package "Dsktool-1.0.5-macOS-${{ matrix.arch }}.zip"
       - uses: actions/upload-artifact@v4
         with:
