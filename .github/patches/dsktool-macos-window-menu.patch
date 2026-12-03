@@ -1,0 +1,128 @@
+--- a/MainWindow.cpp
++++ b/MainWindow.cpp
+@@ -61,6 +61,10 @@
+ 	EVT_MENU(ID_IDENTIFY, MainWindow::OnIdentify)
+ 	EVT_MENU(ID_FORMAT, MainWindow::OnFormat)
+ 	EVT_MENU(ID_TRANSFORM, MainWindow::OnTransform)
++#ifdef __WXOSX__
++    EVT_BUTTON(wxID_HIGHEST + 1, MainWindow::OnDiscMenuButton)
++    EVT_BUTTON(wxID_HIGHEST + 2, MainWindow::OnHelpMenuButton)
++#endif
+ END_EVENT_TABLE()
+ 
+ static MainWindow *st_mw;
+@@ -91,26 +95,48 @@
+ 	appIcon.AddIcon(wxIcon(dsktool16_xpm));
+ 	SetIcons(appIcon);
+ 
+-	// Create a menu.
+-	wxMenu *file_menu = new wxMenu;
+-
+-	file_menu->Append(ID_IDENTIFY, wxT("Identify..."));
+-	file_menu->Append(ID_FORMAT, wxT("Format..."));
+-	file_menu->Append(ID_TRANSFORM, wxT("Copy..."));
+-	file_menu->AppendSeparator();
+-	file_menu->Append(wxID_EXIT, wxT("E&xit\tCtrl-Q"));
+-
+-	wxMenu *help_menu = new wxMenu;
+-	help_menu->Append(ID_APP_ABOUT, wxT("&About Dsktool\tF1"));
+-
+-	wxMenuBar *menu_bar = new wxMenuBar;
+-
+-	menu_bar->Append(file_menu, wxT("&Disc"));
+-	menu_bar->Append(help_menu, wxT("&Help"));
+-
+-	//// Associate the menu bar with the frame
+-	SetMenuBar(menu_bar);
+-	st_mw = this;
++#ifdef __WXOSX__
++    // Keep the menus in the frame on macOS instead of using the system menu bar.
++    m_discMenu = new wxMenu;
++    m_discMenu->Append(ID_IDENTIFY, wxT("Identify..."));
++    m_discMenu->Append(ID_FORMAT, wxT("Format..."));
++    m_discMenu->Append(ID_TRANSFORM, wxT("Copy..."));
++    m_discMenu->AppendSeparator();
++    m_discMenu->Append(wxID_EXIT, wxT("E&xit\tCtrl-Q"));
++
++    m_helpMenu = new wxMenu;
++    m_helpMenu->Append(ID_APP_ABOUT, wxT("&About Dsktool\tF1"));
++
++    wxPanel *menu_panel = new wxPanel(this, wxID_ANY);
++    wxBoxSizer *menu_sizer = new wxBoxSizer(wxHORIZONTAL);
++    m_discMenuButton = new wxButton(menu_panel, wxID_HIGHEST + 1, wxT("Disc"),
++                                    wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
++    m_helpMenuButton = new wxButton(menu_panel, wxID_HIGHEST + 2, wxT("Help"),
++                                    wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
++    menu_sizer->Add(m_discMenuButton, 0, wxALL, 3);
++    menu_sizer->Add(m_helpMenuButton, 0, wxALL, 3);
++    menu_panel->SetSizer(menu_sizer);
++
++    wxBoxSizer *frame_sizer = new wxBoxSizer(wxVERTICAL);
++    frame_sizer->Add(menu_panel, 0, wxEXPAND);
++    SetSizer(frame_sizer);
++#else
++    wxMenu *file_menu = new wxMenu;
++    file_menu->Append(ID_IDENTIFY, wxT("Identify..."));
++    file_menu->Append(ID_FORMAT, wxT("Format..."));
++    file_menu->Append(ID_TRANSFORM, wxT("Copy..."));
++    file_menu->AppendSeparator();
++    file_menu->Append(wxID_EXIT, wxT("E&xit\tCtrl-Q"));
++
++    wxMenu *help_menu = new wxMenu;
++    help_menu->Append(ID_APP_ABOUT, wxT("&About Dsktool\tF1"));
++
++    wxMenuBar *menu_bar = new wxMenuBar;
++    menu_bar->Append(file_menu, wxT("&Disc"));
++    menu_bar->Append(help_menu, wxT("&Help"));
++    SetMenuBar(menu_bar);
++#endif
++    st_mw = this;
+ 
+     // create a status bar.
+     CreateStatusBar(2);
+@@ -119,12 +145,27 @@
+ 
+ MainWindow::~MainWindow()
+ {
+-
++#ifdef __WXOSX__
++    delete m_discMenu;
++    delete m_helpMenu;
++#endif
+ }
+ 
+ 
+ // event handlers
+ 
++#ifdef __WXOSX__
++void MainWindow::OnDiscMenuButton(wxCommandEvent& WXUNUSED(event))
++{
++    m_discMenuButton->PopupMenu(m_discMenu, wxPoint(0, m_discMenuButton->GetSize().y));
++}
++
++void MainWindow::OnHelpMenuButton(wxCommandEvent& WXUNUSED(event))
++{
++    m_helpMenuButton->PopupMenu(m_helpMenu, wxPoint(0, m_helpMenuButton->GetSize().y));
++}
++#endif
++
+ void MainWindow::OnQuit(wxCommandEvent& WXUNUSED(event))
+ {
+     // TRUE is to force the frame to close
+--- a/MainWindow.h
++++ b/MainWindow.h
+@@ -40,6 +40,14 @@
+     void OnIdentify(wxCommandEvent& event);
+     void OnFormat(wxCommandEvent& event);
+     void OnTransform(wxCommandEvent& event);
++#ifdef __WXOSX__
++    void OnDiscMenuButton(wxCommandEvent& event);
++    void OnHelpMenuButton(wxCommandEvent& event);
++    wxMenu *m_discMenu;
++    wxMenu *m_helpMenu;
++    wxButton *m_discMenuButton;
++    wxButton *m_helpMenuButton;
++#endif
+ private:
+     // any class wishing to process wxWindows events must use this macro
+     DECLARE_EVENT_TABLE()
