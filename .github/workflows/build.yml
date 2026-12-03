@@ -19,6 +19,8 @@ jobs:
           - arch: arm64
             runner: macos-15
     steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
       - name: Install dependencies
         run: |
           brew install wxwidgets@3.2 dylibbundler autoconf automake libtool pkg-config
