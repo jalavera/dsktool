@@ -181,7 +181,8 @@ jobs:
         run: |
           set -euxo pipefail
           export CPPFLAGS="-DNOTWINDLL -I$PWD/libdsk-src/include"
-          export LDFLAGS="-L$PWD/libdsk-src/lib/.libs"
+          # Link Dsktool as a Windows GUI application (no console window).
+          export LDFLAGS="-mwindows -L$PWD/libdsk-src/lib/.libs"
           cd dsktool-src
           sed -i.bak 's/CreateFile(/CreateFileA(/g' DriveSelectPage.cpp
           sed -i.bak 's|-ldsk|-L../libdsk-src/lib/.libs -ldsk -lz -lbz2|g' Makefile
