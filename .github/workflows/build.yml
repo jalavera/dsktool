@@ -69,9 +69,9 @@ jobs:
       - name: Package
         run: |
           set -euxo pipefail
-          mkdir package
-          find dsktool-src -type f -name dsktool -exec cp {} package/ ';'
-          test -x package/dsktool
+          mkdir -p package/Dsktool.app/Contents/MacOS
+          find dsktool-src -type f -name dsktool -exec cp {} package/Dsktool.app/Contents/MacOS/dsktool ';'
+          test -x package/Dsktool.app/Contents/MacOS/dsktool
           cli_tools="apriboot dskconv dskdump dskform dskid dsklabel dskparse dskscan dsktrans dskutil lsgotek md3serial"
           for tool in $cli_tools; do
             src="libdsk-src/tools/.libs/$tool"
@@ -80,18 +80,48 @@ jobs:
             cp "$src" "package/$tool"
             chmod +x "package/$tool"
           done
-          # Bundle GUI dependencies first; -od creates/clears the output directory.
-          dylibbundler -od -b -x package/dsktool -d package/lib -p @executable_path/lib/
-          otool -L package/dsktool
-          # Add CLI dependencies without -od, so GUI libraries are preserved.
+          # Bundle GUI dependencies inside the app, relative to its executable.
+          dylibbundler -od -b -x package/Dsktool.app/Contents/MacOS/dsktool -d package/Dsktool.app/Contents/MacOS/lib -p @executable_path/lib/
+          otool -L package/Dsktool.app/Contents/MacOS/dsktool
+          # Add CLI dependencies to a separate shared directory.
+          mkdir -p package/lib
           for exe in package/apriboot package/dskconv package/dskdump package/dskform package/dskid package/dsklabel package/dskparse package/dskscan package/dsktrans package/dskutil package/lsgotek package/md3serial; do
             dylibbundler -b -x "$exe" -d package/lib -p @executable_path/lib/
             otool -L "$exe"
           done
-          # Verify every non-system dependency of the GUI is present in package/lib.
-          otool -L package/dsktool | awk '/@executable_path\/lib\// {n=split($1,a,"/"); print a[n]}' | while read -r dylib; do
-            test -f "package/lib/$dylib" || { echo "Missing bundled GUI library: $dylib"; exit 1; }
+          # Verify every non-system dependency of the GUI is present inside the app bundle.
+          otool -L package/Dsktool.app/Contents/MacOS/dsktool | awk '/@executable_path\/lib\// {n=split($1,a,"/"); print a[n]}' | while read -r dylib; do
+            test -f "package/Dsktool.app/Contents/MacOS/lib/$dylib" || { echo "Missing bundled GUI library: $dylib"; exit 1; }
           done
+          cat > package/Dsktool.app/Contents/Info.plist <<'PLIST'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>CFBundleExecutable</key>
+            <string>dsktool</string>
+            <key>CFBundleIdentifier</key>
+            <string>net.seasip.dsktool</string>
+            <key>CFBundleName</key>
+            <string>Dsktool</string>
+            <key>CFBundleDisplayName</key>
+            <string>Dsktool</string>
+            <key>CFBundlePackageType</key>
+            <string>APPL</string>
+            <key>CFBundleVersion</key>
+            <string>1.0.5</string>
+            <key>CFBundleShortVersionString</key>
+            <string>1.0.5</string>
+            <key>LSMinimumSystemVersion</key>
+            <string>10.13</string>
+            <key>NSHighResolutionCapable</key>
+            <true/>
+          </dict>
+          </plist>
+          PLIST
+          printf 'APPL????' > package/Dsktool.app/Contents/PkgInfo
+          plutil -lint package/Dsktool.app/Contents/Info.plist
+          test -x package/Dsktool.app/Contents/MacOS/dsktool
           ditto -c -k --keepParent package "Dsktool-1.0.5-macOS-${{ matrix.arch }}.zip"
       - uses: actions/upload-artifact@v4
         with:
