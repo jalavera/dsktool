@@ -189,13 +189,22 @@ jobs:
           grep -n 'CreateFileA' DriveSelectPage.cpp
           grep -n -- '-L../libdsk-src/lib/.libs -ldsk -lz -lbz2' Makefile
           if [ -x ./configure ]; then ./configure; fi
-          # Diagnose the upstream Makefile's actual Dsktool link rule before patching it.
-          echo "===== Dsktool Makefile ====="
-          nl -ba Makefile
-          echo "===== Dry-run link commands ====="
-          make -n 2>&1 | grep -Ei 'dsktool|g\+\+|wx-config' || true
-          echo "===== End diagnostic (stop before building) ====="
-          exit 1
+          # The upstream Makefile uses $(CXX) -o $@, so patch that exact link recipe.
+          python - <<'PY'
+          from pathlib import Path
+
+          makefile = Path("Makefile")
+          content = makefile.read_text()
+          old = "$(CXX) -o $@"
+          new = "$(CXX) -mwindows -o $@"
+          count = content.count(old)
+          if count != 1:
+              raise SystemExit(f"Expected exactly one Dsktool link recipe, found {count}")
+          makefile.write_text(content.replace(old, new, 1))
+          PY
+          grep -n -- '$(CXX) -mwindows -o $@' Makefile
+          make -n | grep -F -- '-mwindows -o dsktool'
+          make -j"$(nproc)"
           # Fail the build unless the executable is linked as a Windows GUI app.
           objdump -p dsktool.exe | grep -Eq 'Subsystem[[:space:]]+00000002[[:space:]]+\(Windows GUI\)'
           find . -maxdepth 3 -type f -iname dsktool.exe -print
