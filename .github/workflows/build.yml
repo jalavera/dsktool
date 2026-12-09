@@ -189,14 +189,13 @@ jobs:
           grep -n 'CreateFileA' DriveSelectPage.cpp
           grep -n -- '-L../libdsk-src/lib/.libs -ldsk -lz -lbz2' Makefile
           if [ -x ./configure ]; then ./configure; fi
-          # The upstream Makefile ignores LDFLAGS in its hard-coded link rule.
-          # Force the PE GUI subsystem so Windows does not open a console.
-          # Insert the GUI subsystem flag immediately before the Dsktool output name.
-          # Do not assume a particular compiler command or whether the target has .exe.
-          sed -i 's/-o[[:space:]]\+dsktool/-mwindows -o dsktool/g' Makefile
-          # Show and verify the modified link rule.
-          grep -n -- '-mwindows -o dsktool' Makefile
-          make -j"$(nproc)"
+          # Diagnose the upstream Makefile's actual Dsktool link rule before patching it.
+          echo "===== Dsktool Makefile ====="
+          nl -ba Makefile
+          echo "===== Dry-run link commands ====="
+          make -n 2>&1 | grep -Ei 'dsktool|g\+\+|wx-config' || true
+          echo "===== End diagnostic (stop before building) ====="
+          exit 1
           # Fail the build unless the executable is linked as a Windows GUI app.
           objdump -p dsktool.exe | grep -Eq 'Subsystem[[:space:]]+00000002[[:space:]]+\(Windows GUI\)'
           find . -maxdepth 3 -type f -iname dsktool.exe -print
