@@ -191,8 +191,10 @@ jobs:
           if [ -x ./configure ]; then ./configure; fi
           # The upstream Makefile ignores LDFLAGS in its hard-coded link rule.
           # Force the PE GUI subsystem so Windows does not open a console.
-          sed -i 's/g++ -o dsktool/g++ -mwindows -o dsktool/g' Makefile
-          # Show the actual link rule and verify the GUI linker flag was inserted.
+          # Insert the GUI subsystem flag immediately before the Dsktool output name.
+          # Do not assume a particular compiler command or whether the target has .exe.
+          sed -i 's/-o[[:space:]]\+dsktool/-mwindows -o dsktool/g' Makefile
+          # Show and verify the modified link rule.
           grep -n -- '-mwindows -o dsktool' Makefile
           make -j"$(nproc)"
           # Fail the build unless the executable is linked as a Windows GUI app.
